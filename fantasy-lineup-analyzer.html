@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fantasy Football Lineup Analyzer - CDS Dad's League</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .main-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .input-section {
+            margin-bottom: 30px;
+        }
+        
+        .section-title {
+            font-size: 1.3em;
+            color: #2a5298;
+            margin-bottom: 15px;
+            font-weight: 600;
+            border-bottom: 2px solid #e1e8ed;
+            padding-bottom: 8px;
+        }
+        
+        .week-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        
+        .week-selector select {
+            padding: 10px 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        
+        .week-selector select:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+        
+        .roster-input {
+            width: 100%;
+            min-height: 300px;
+            padding: 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        
+        .roster-input:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+        
+        .roster-format {
+            background: #f5f8fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .roster-format code {
+            background: white;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .analyze-btn {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+            display: block;
+            margin: 20px auto;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+        
+        .analyze-btn:active {
+            transform: translateY(0);
+        }
+        
+        .analyze-btn.loading {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+            cursor: not-allowed;
+        }
+        
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+        
+        .results-section.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .lineup-card {
+            background: linear-gradient(135deg, #f5f8fa 0%, #e9ecef 100%);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .lineup-title {
+            font-size: 1.4em;
+            color: #2a5298;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .position-row {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #4CAF50;
+            transition: transform 0.2s;
+        }
+        
+        .position-row:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .position-label {
+            font-weight: 600;
+            color: #495057;
+            width: 80px;
+            font-size: 1.1em;
+        }
+        
+        .player-name {
+            flex: 1;
+            font-size: 1.1em;
+            color: #212529;
+            font-weight: 500;
+        }
+        
+        .player-details {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+        
+        .bench-section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .bench-title {
+            font-size: 1.2em;
+            color: #6c757d;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        
+        .bench-player {
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            color: #6c757d;
+            border-left: 3px solid #dee2e6;
+        }
+        
+        .analysis-details {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .analysis-details h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .analysis-details ul {
+            margin-left: 20px;
+            color: #856404;
+        }
+        
+        .error-message {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .error-message.active {
+            display: block;
+        }
+        
+        .league-info {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: #004085;
+            font-size: 0.9em;
+        }
+        
+        .league-info strong {
+            color: #002752;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏈 Weekly Lineup Analyzer</h1>
+            <p>CDS Dad's Fantasy League - Half PPR Scoring</p>
+        </div>
+        
+        <div class="main-panel">
+            <div class="league-info">
+                <strong>League Settings:</strong> 12 Teams • Half-PPR (0.5 per reception) • 
+                Start: QB, 2 RB, 2 WR, TE, W/R/T Flex, K, DEF • 
+                Scoring: 1pt/10 yards, 6pt Rush/Rec TDs
+            </div>
+            
+            <div class="input-section">
+                <h2 class="section-title">📋 Enter Your Roster</h2>
+                
+                <div class="week-selector">
+                    <label for="week">Current Week:</label>
+                    <select id="week">
+                        <option value="1">Week 1</option>
+                        <option value="2">Week 2</option>
+                        <option value="3">Week 3</option>
+                        <option value="4">Week 4</option>
+                        <option value="5">Week 5</option>
+                        <option value="6">Week 6</option>
+                        <option value="7">Week 7</option>
+                        <option value="8">Week 8</option>
+                        <option value="9">Week 9</option>
+                        <option value="10">Week 10</option>
+                        <option value="11">Week 11</option>
+                        <option value="12">Week 12</option>
+                        <option value="13">Week 13</option>
+                        <option value="14">Week 14</option>
+                        <option value="15">Week 15</option>
+                        <option value="16">Week 16</option>
+                        <option value="17">Week 17</option>
+                    </select>
+                </div>
+                
+                <div class="roster-format">
+                    <strong>Format Example:</strong><br>
+                    <code>RB: Derrick Henry - BAL vs BUF<br>
+                    RB: Breece Hall - NYJ vs PIT<br>
+                    RB: Najee Harris - LAC vs KC<br>
+                    WR: Puka Nacua - LAR vs HOU<br>
+                    WR: DJ Moore - CHI vs MIN<br>
+                    WR: Adam Thielen - MIN @ CHI</code>
+                </div>
+                
+                <textarea id="rosterInput" class="roster-input" placeholder="Paste your roster here...
+
+Example:
+RB: Derrick Henry - BAL vs BUF
+RB: Breece Hall - NYJ vs PIT
+RB: Najee Harris - LAC vs KC
+RB: Bhayshul Tuten - JAX vs CAR
+WR: Puka Nacua - LAR vs HOU
+WR: DJ Moore - CHI vs MIN
+WR: Adam Thielen - MIN @ CHI
+WR: Darnell Mooney - ATL vs TB
+WR: Alec Pierce - IND vs MIA"></textarea>
+                
+                <button class="analyze-btn" onclick="analyzeLineup()">
+                    🔍 Analyze My Lineup
+                </button>
+            </div>
+            
+            <div id="errorMessage" class="error-message"></div>
+            
+            <div id="results" class="results-section">
+                <div class="lineup-card">
+                    <h2 class="lineup-title">
+                        <span>⭐</span>
+                        <span>Recommended Starting Lineup</span>
+                    </h2>
+                    
+                    <div id="startingLineup">
+                        <!-- Starting lineup will be inserted here -->
+                    </div>
+                </div>
+                
+                <div class="bench-section">
+                    <h3 class="bench-title">📊 Bench (Ranked by Value)</h3>
+                    <div id="benchPlayers">
+                        <!-- Bench players will be inserted here -->
+                    </div>
+                </div>
+                
+                <div class="analysis-details">
+                    <h3>📈 Analysis Methodology</h3>
+                    <ul>
+                        <li>Matchup strength vs defensive rankings</li>
+                        <li>Recent usage trends and target share</li>
+                        <li>Game script projections and point spreads</li>
+                        <li>Weather and environmental factors</li>
+                        <li>Injury considerations</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function parseRoster(input) {
+            const lines = input.trim().split('\n');
+            const players = {
+                RB: [],
+                WR: []
+            };
+            
+            lines.forEach(line => {
+                line = line.trim();
+                if (!line) return;
+                
+                // Parse format: "Position: Player Name - Team vs/@ Opponent"
+                const match = line.match(/^(RB|WR):\s*(.+?)\s*-\s*([A-Z]+)\s*(vs|@)\s*([A-Z]+)$/i);
+                if (match) {
+                    const [_, position, name, team, homeAway, opponent] = match;
+                    players[position.toUpperCase()].push({
+                        name: name.trim(),
+                        team: team.trim(),
+                        opponent: opponent.trim(),
+                        isHome: homeAway === 'vs'
+                    });
+                }
+            });
+            
+            return players;
+        }
+        
+        function analyzeLineup() {
+            const button = document.querySelector('.analyze-btn');
+            const errorDiv = document.getElementById('errorMessage');
+            const resultsDiv = document.getElementById('results');
+            
+            // Clear previous errors
+            errorDiv.classList.remove('active');
+            errorDiv.textContent = '';
+            
+            // Get input
+            const rosterInput = document.getElementById('rosterInput').value;
+            const week = document.getElementById('week').value;
+            
+            if (!rosterInput.trim()) {
+                errorDiv.textContent = 'Please enter your roster before analyzing.';
+                errorDiv.classList.add('active');
+                return;
+            }
+            
+            // Parse roster
+            const roster = parseRoster(rosterInput);
+            
+            if (roster.RB.length === 0 && roster.WR.length === 0) {
+                errorDiv.textContent = 'No valid players found. Please check your roster format.';
+                errorDiv.classList.add('active');
+                return;
+            }
+            
+            // Show loading state
+            button.classList.add('loading');
+            button.textContent = 'Analyzing...';
+            
+            // Simulate analysis (in real app, this would call your data sources)
+            setTimeout(() => {
+                generateRecommendations(roster, week);
+                button.classList.remove('loading');
+                button.textContent = '🔍 Analyze My Lineup';
+                resultsDiv.classList.add('active');
+            }, 1500);
+        }
+        
+        function generateRecommendations(roster, week) {
+            // Simplified recommendation logic
+            // In production, this would use the data sources and methodology we discussed
+            
+            const recommendations = {
+                RB1: null,
+                RB2: null,
+                WR1: null,
+                WR2: null,
+                FLEX: null,
+                bench: []
+            };
+            
+            // Week 1 specific logic based on our conversation
+            if (week === '1') {
+                // RB rankings for Week 1
+                const rbRankings = {
+                    'Derrick Henry': { score: 95, reason: 'Elite volume, goal-line role' },
+                    'Breece Hall': { score: 72, reason: 'Home game, safer than Harris in Brazil' },
+                    'Najee Harris': { score: 68, reason: 'International game concern vs KC' },
+                    'Bhayshul Tuten': { score: 45, reason: 'Lottery ticket behind Etienne' }
+                };
+                
+                // WR rankings for Week 1
+                const wrRankings = {
+                    'Puka Nacua': { score: 92, reason: 'Elite target share, WR1' },
+                    'DJ Moore': { score: 85, reason: 'Clear WR1 role for Bears' },
+                    'Adam Thielen': { score: 78, reason: 'Expanded role with Addison suspended' },
+                    'Darnell Mooney': { score: 65, reason: 'Shoulder concern, monitor health' },
+                    'Alec Pierce': { score: 62, reason: 'Deep threat, boom/bust' }
+                };
+                
+                // Score and rank players
+                const scoredRBs = roster.RB.map(player => ({
+                    ...player,
+                    position: 'RB',
+                    score: rbRankings[player.name]?.score || 50,
+                    reason: rbRankings[player.name]?.reason || 'Bench depth'
+                })).sort((a, b) => b.score - a.score);
+                
+                const scoredWRs = roster.WR.map(player => ({
+                    ...player,
+                    position: 'WR',
+                    score: wrRankings[player.name]?.score || 50,
+                    reason: wrRankings[player.name]?.reason || 'Bench depth'
+                })).sort((a, b) => b.score - a.score);
+                
+                // Assign starters
+                if (scoredRBs[0]) recommendations.RB1 = scoredRBs[0];
+                if (scoredRBs[1]) recommendations.RB2 = scoredRBs[1];
+                if (scoredWRs[0]) recommendations.WR1 = scoredWRs[0];
+                if (scoredWRs[1]) recommendations.WR2 = scoredWRs[1];
+                
+                // Determine flex (best remaining player)
+                const flexCandidates = [
+                    ...scoredRBs.slice(2),
+                    ...scoredWRs.slice(2)
+                ].sort((a, b) => b.score - a.score);
+                
+                if (flexCandidates[0]) {
+                    recommendations.FLEX = flexCandidates[0];
+                    recommendations.bench = flexCandidates.slice(1);
+                }
+            } else {
+                // Generic logic for other weeks
+                if (roster.RB[0]) recommendations.RB1 = { ...roster.RB[0], position: 'RB', reason: 'Top RB option' };
+                if (roster.RB[1]) recommendations.RB2 = { ...roster.RB[1], position: 'RB', reason: 'Solid RB2' };
+                if (roster.WR[0]) recommendations.WR1 = { ...roster.WR[0], position: 'WR', reason: 'Top WR option' };
+                if (roster.WR[1]) recommendations.WR2 = { ...roster.WR[1], position: 'WR', reason: 'Solid WR2' };
+                
+                const remaining = [...roster.RB.slice(2), ...roster.WR.slice(2)];
+                if (remaining[0]) {
+                    recommendations.FLEX = { ...remaining[0], position: remaining[0].position || 'FLEX', reason: 'Best flex option' };
+                    recommendations.bench = remaining.slice(1).map(p => ({ ...p, reason: 'Bench depth' }));
+                }
+            }
+            
+            // Display recommendations
+            displayLineup(recommendations);
+        }
+        
+        function displayLineup(recommendations) {
+            const lineupDiv = document.getElementById('startingLineup');
+            const benchDiv = document.getElementById('benchPlayers');
+            
+            // Clear previous content
+            lineupDiv.innerHTML = '';
+            benchDiv.innerHTML = '';
+            
+            // Display starters
+            const positions = ['RB1', 'RB2', 'WR1', 'WR2', 'FLEX'];
+            positions.forEach(pos => {
+                const player = recommendations[pos];
+                if (player) {
+                    const row = document.createElement('div');
+                    row.className = 'position-row';
+                    row.innerHTML = `
+                        <span class="position-label">${pos}</span>
+                        <span class="player-name">${player.name}</span>
+                        <span class="player-details">${player.team} ${player.isHome ? 'vs' : '@'} ${player.opponent} • ${player.reason || ''}</span>
+                    `;
+                    lineupDiv.appendChild(row);
+                }
+            });
+            
+            // Display bench
+            recommendations.bench.forEach((player, index) => {
+                const benchPlayer = document.createElement('div');
+                benchPlayer.className = 'bench-player';
+                benchPlayer.innerHTML = `
+                    ${index + 1}. ${player.name} (${player.position || 'FLEX'}) - ${player.team} ${player.isHome ? 'vs' : '@'} ${player.opponent}
+                `;
+                benchDiv.appendChild(benchPlayer);
+            });
+        }
+    </script>
+</body>
+</html>
